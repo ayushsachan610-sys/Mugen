@@ -163,7 +163,13 @@
     llmCapPill.classList.remove("is-ready", "is-unconfigured");
     if (llm.configured) {
       llmCapPill.classList.add("is-ready");
-      llmCapPill.textContent = `LLM: ${llm.provider === "gemini" ? "Gemini" : "Connected"}`;
+      const label =
+        llm.provider === "gemini"
+          ? "Gemini"
+          : llm.provider === "groq"
+          ? "Groq"
+          : "Connected";
+      llmCapPill.textContent = `LLM: ${label}`;
     } else {
       llmCapPill.classList.add("is-unconfigured");
       llmCapPill.textContent = "LLM: Not Set";
@@ -251,6 +257,119 @@
     scrollChatToBottom();
   }
 
+  function appendInlineNodes(parent, text) {
+    const tokenRe = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+    let lastIndex = 0;
+    let match;
+    while ((match = tokenRe.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      }
+      const token = match[0];
+      if (token.startsWith("**") && token.endsWith("**")) {
+        const strong = document.createElement("strong");
+        strong.textContent = token.slice(2, -2);
+        parent.appendChild(strong);
+      } else if (token.startsWith("*") && token.endsWith("*")) {
+        const em = document.createElement("em");
+        em.textContent = token.slice(1, -1);
+        parent.appendChild(em);
+      } else if (token.startsWith("`") && token.endsWith("`")) {
+        const code = document.createElement("code");
+        code.className = "md-inline-code";
+        code.textContent = token.slice(1, -1);
+        parent.appendChild(code);
+      }
+      lastIndex = tokenRe.lastIndex;
+    }
+    if (lastIndex < text.length) {
+      parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+  }
+
+  function renderRichText(text) {
+    const container = document.createElement("div");
+    container.className = "msg-body-rich";
+    const raw = String(text || "");
+    const fenceParts = raw.split(/```/);
+
+    fenceParts.forEach((part, idx) => {
+      if (idx % 2 === 1) {
+        const pre = document.createElement("pre");
+        pre.className = "md-pre";
+        const code = document.createElement("code");
+        const firstNewline = part.indexOf("\n");
+        code.textContent =
+          firstNewline !== -1 && /^[a-z0-9_-]+$/i.test(part.slice(0, firstNewline).trim())
+            ? part.slice(firstNewline + 1).replace(/\n$/, "")
+            : part.replace(/^\n|\n$/g, "");
+        pre.appendChild(code);
+        container.appendChild(pre);
+        return;
+      }
+
+      const lines = part.split(/\r?\n/);
+      let listEl = null;
+      let listType = null;
+
+      function flushList() {
+        if (listEl) {
+          container.appendChild(listEl);
+          listEl = null;
+          listType = null;
+        }
+      }
+
+      lines.forEach((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          flushList();
+          return;
+        }
+        const ulMatch = /^[-*]\s+(.*)$/.exec(trimmed);
+        const olMatch = /^\d+\.\s+(.*)$/.exec(trimmed);
+        const hMatch = /^#{1,3}\s+(.*)$/.exec(trimmed);
+
+        if (ulMatch) {
+          if (listType !== "ul") {
+            flushList();
+            listEl = document.createElement("ul");
+            listEl.className = "md-list";
+            listType = "ul";
+          }
+          const li = document.createElement("li");
+          appendInlineNodes(li, ulMatch[1]);
+          listEl.appendChild(li);
+        } else if (olMatch) {
+          if (listType !== "ol") {
+            flushList();
+            listEl = document.createElement("ol");
+            listEl.className = "md-list";
+            listType = "ol";
+          }
+          const li = document.createElement("li");
+          appendInlineNodes(li, olMatch[1]);
+          listEl.appendChild(li);
+        } else if (hMatch) {
+          flushList();
+          const h = document.createElement("h4");
+          h.className = "md-heading";
+          appendInlineNodes(h, hMatch[1]);
+          container.appendChild(h);
+        } else {
+          flushList();
+          const p = document.createElement("p");
+          p.className = "md-p";
+          appendInlineNodes(p, trimmed);
+          container.appendChild(p);
+        }
+      });
+      flushList();
+    });
+
+    return container;
+  }
+
   function appendBotMessage(payload) {
     const row = document.createElement("div");
     row.className = "message-row is-bot";
@@ -278,9 +397,7 @@
       sender.appendChild(stateTag);
     }
 
-    const body = document.createElement("p");
-    body.className = "msg-body";
-    body.textContent = payload.answer;
+    const body = renderRichText(payload.answer);
 
     bubble.append(sender, body);
 

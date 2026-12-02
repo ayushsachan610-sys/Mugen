@@ -206,6 +206,18 @@ class TestThreeModeChatService(unittest.TestCase):
                 self.assertFalse(res["web_search_used"])
                 self.assertIn("not verified", res["mugen_note"].lower())
 
+    def test_general_questions_with_weak_csv_overlap_go_to_llm_mode(self) -> None:
+        with patch("chat_service.get_llm_status", return_value={"configured": True, "provider": "gemini", "model": "gemini-3.8-flash"}):
+            with patch("chat_service.generate_reply", return_value=("Try Vinland Saga or Fullmetal Alchemist: Brotherhood!", None)):
+                for query in [
+                    "Recommend an anime like Attack on Titan",
+                    "How do I register a domain name?",
+                ]:
+                    with self.subTest(query=query):
+                        res = process_chat_message(query, self.retriever)
+                        self.assertEqual(res["mode"], "general_knowledge")
+                        self.assertTrue(res["llm_used"])
+
 
 class TestHTTPServer(unittest.TestCase):
     @classmethod
@@ -236,6 +248,16 @@ class TestHTTPServer(unittest.TestCase):
         from api.index import handler
 
         self.assertTrue(issubclass(handler, BaseHTTPRequestHandler))
+
+    def test_vercel_rewrite_path_resolution(self) -> None:
+        status, health = self._request_json("/api/index.py?__path=api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(health["status"], "ok")
+
+        with urlopen(f"{self.base_url}/api/index.py?__path=", timeout=5) as resp:
+            html = resp.read().decode("utf-8")
+            self.assertEqual(resp.status, 200)
+            self.assertIn("Mugen", html)
 
     def test_homepage_and_knowledge_endpoints(self) -> None:
         with urlopen(f"{self.base_url}/", timeout=5) as resp:

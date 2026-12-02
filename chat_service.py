@@ -22,6 +22,7 @@ from nlp_engine import (
     needs_web_search,
     normalize_phrase,
     strip_greeting_prefix,
+    tokenize,
 )
 from web_search import get_web_search_status, search_web
 
@@ -302,9 +303,9 @@ def _handle_general_knowledge_mode(
 
     system_prompt = (
         f"{_MUGEN_PERSONA}\n\n"
-        "You are answering in GENERAL KNOWLEDGE & CONVERSATION mode.\n"
+        "You are answering in GENERAL KNOWLEDGE & CONVERSATION mode (just like a helpful AI assistant).\n"
         "RULES:\n"
-        "1. Answer helpfully, warmly, and concisely in Mugen's voice.\n"
+        "1. Answer clearly, thoroughly, and warmly in Mugen's voice, using concise Markdown (lists, bold, code blocks) when helpful.\n"
         "2. Do NOT claim to know private facts about the user's specific anime club (if they ask about club schedules, fees, rules, or events, tell them to ask directly so you can check the club guide).\n"
         "3. Do NOT pretend you ran a live web search or verified real-time news.\n"
         "4. If you aren't sure about a recent or time-sensitive fact, say so honestly."
@@ -391,8 +392,16 @@ def process_chat_message(
     if not matches and augmented_query != effective_query:
         matches = retriever.search(augmented_query, top_k=3)
 
-    # Mode 1: Anime club questions
-    if club_explicit or (matches and (matches[0].score >= 0.25 or not web_needed)):
+    # Mode 1: Anime club questions (explicit club queries or high-coverage exact CSV matches)
+    query_toks = set(tokenize(effective_query))
+    top_coverage = (
+        len(query_toks & set(matches[0].matched_terms)) / len(query_toks)
+        if matches and query_toks
+        else 0.0
+    )
+    if club_explicit or (
+        matches and matches[0].score >= 0.70 and top_coverage >= 0.60 and not web_needed
+    ):
         if matches:
             base = retriever.answer_question(
                 effective_query if retriever.search(effective_query, top_k=1) else augmented_query

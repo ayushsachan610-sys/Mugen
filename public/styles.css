@@ -1358,3 +1358,50 @@ body {
   font-size: 0.72rem;
   color: #555162;
 }
+
+/* Rich Markdown Rendering inside Mugen Replies */
+.msg-body-rich {
+  font-size: 0.94rem;
+  display: grid;
+  gap: 6px;
+}
+
+.md-p {
+  margin: 0;
+}
+
+.md-heading {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  color: #8f1d30;
+}
+
+.md-list {
+  margin: 2px 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 3px;
+}
+
+.md-inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(17, 24, 52, 0.1);
+  border: 1px solid rgba(17, 24, 52, 0.16);
+  color: #172144;
+}
+
+.md-pre {
+  margin: 4px 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: #0d132b;
+  color: #f4ebd9;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  overflow-x: auto;
+  border: 1px solid rgba(246, 184, 92, 0.28);
+}

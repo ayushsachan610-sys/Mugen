@@ -21,7 +21,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from chat_service import process_chat_message, sanitize_history
 from llm_service import get_llm_status
@@ -191,9 +191,17 @@ def make_handler(store: ArchiveStore, static_dir: Path, data_path: Path):
             self.end_headers()
             self.wfile.write(content)
 
-        def do_GET(self) -> None:
+        def _resolved_path(self) -> str:
             parsed = urlparse(self.path)
             path = parsed.path
+            if path in {"/api/index", "/api/index.py"}:
+                qs = parse_qs(parsed.query)
+                raw = (qs.get("__path") or [""])[0]
+                return "/" + raw.lstrip("/")
+            return path
+
+        def do_GET(self) -> None:
+            path = self._resolved_path()
 
             if path == "/api/health":
                 mode, filename, retriever = store.get_active(self._session_id())
@@ -236,8 +244,7 @@ def make_handler(store: ArchiveStore, static_dir: Path, data_path: Path):
             self._serve_file(candidate)
 
         def do_POST(self) -> None:
-            parsed = urlparse(self.path)
-            path = parsed.path
+            path = self._resolved_path()
 
             if path == "/api/ask":
                 try:

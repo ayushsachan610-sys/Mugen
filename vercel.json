@@ -3,17 +3,13 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 30,
-      "includeFiles": "data/**"
+      "includeFiles": "{data/**,public/**}"
     }
   },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api/index.py"
-    },
-    {
-      "source": "/data/anime_club_faq.csv",
-      "destination": "/api/index.py"
+      "source": "/(.*)",
+      "destination": "/api/index.py?__path=$1"
     }
   ]
 }

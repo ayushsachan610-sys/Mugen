@@ -674,7 +674,6 @@ _CLUB_SPECIFIC_TERMS = frozenset(
         "members",
         "join",
         "signup",
-        "register",
         "dues",
         "fee",
         "fees",
@@ -815,6 +814,10 @@ def is_club_specific_query(query: str, history: Optional[Sequence[Dict[str, str]
         "where do we meet",
         "what are we watching",
         "what are we screening",
+        "upcoming event",
+        "upcoming events",
+        "suggest an event",
+        "propose an event",
     )
     if any(phrase in norm for phrase in club_phrases):
         return True

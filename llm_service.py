@@ -1,7 +1,10 @@
 """
 Server-side LLM client for Mugen: Nightfall Archive.
 Uses Python's standard library so zero external packages are required.
-Supports Google Gemini (GEMINI_API_KEY) and OpenAI-compatible APIs (OPENAI_API_KEY).
+Supports:
+- Google Gemini (GEMINI_API_KEY)
+- Groq (GROQ_API_KEY)
+- OpenAI-compatible APIs (OPENAI_API_KEY)
 API keys remain strictly on the server and are never sent to the browser.
 """
 
@@ -14,10 +17,12 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_GEMINI_MODELS = ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash")
+DEFAULT_GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
-REQUEST_TIMEOUT_SECONDS = 20
+REQUEST_TIMEOUT_SECONDS = 25
 
 
 def _redact_secrets(text: str) -> str:
@@ -33,8 +38,15 @@ def get_llm_status() -> Dict[str, Any]:
         return {
             "configured": True,
             "provider": "gemini",
-            "model": os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip()
-            or DEFAULT_GEMINI_MODEL,
+            "model": os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODELS[0]).strip()
+            or DEFAULT_GEMINI_MODELS[0],
+        }
+    if os.environ.get("GROQ_API_KEY", "").strip():
+        return {
+            "configured": True,
+            "provider": "groq",
+            "model": os.environ.get("GROQ_MODEL", DEFAULT_GROQ_MODEL).strip()
+            or DEFAULT_GROQ_MODEL,
         }
     if os.environ.get("OPENAI_API_KEY", "").strip():
         return {
@@ -50,25 +62,25 @@ def get_llm_status() -> Dict[str, Any]:
     }
 
 
-def _call_gemini(
+def _call_gemini_single(
     api_key: str,
     model: str,
     system_prompt: str,
     user_prompt: str,
     history: Sequence[Dict[str, str]],
     temperature: float,
-) -> Tuple[Optional[str], Optional[str]]:
+) -> Tuple[Optional[str], Optional[str], Optional[int]]:
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         f"?key={api_key}"
     )
 
     contents: List[Dict[str, Any]] = []
-    for item in history[-8:]:
+    for item in history[-10:]:
         role = "model" if item.get("role") == "assistant" else "user"
         content = str(item.get("content", "")).strip()
         if content:
-            contents.append({"role": role, "parts": [{"text": content[:1200]}]})
+            contents.append({"role": role, "parts": [{"text": content[:2000]}]})
     contents.append({"role": "user", "parts": [{"text": user_prompt}]})
 
     payload = {
@@ -76,7 +88,7 @@ def _call_gemini(
         "contents": contents,
         "generationConfig": {
             "temperature": temperature,
-            "maxOutputTokens": 650,
+            "maxOutputTokens": 1500,
         },
     }
 
@@ -92,9 +104,9 @@ def _call_gemini(
             data = json.loads(resp.read().decode("utf-8"))
     except HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
-        return None, _redact_secrets(f"Gemini API HTTP {exc.code}: {body[:220]}")
+        return None, _redact_secrets(f"Gemini API HTTP {exc.code}: {body[:220]}"), exc.code
     except (URLError, TimeoutError, json.JSONDecodeError) as exc:
-        return None, _redact_secrets(f"Gemini API request failed: {exc}")
+        return None, _redact_secrets(f"Gemini API request failed: {exc}"), None
 
     candidates = data.get("candidates") or []
     for candidate in candidates:
@@ -102,9 +114,41 @@ def _call_gemini(
         texts = [str(p.get("text", "")) for p in parts if p.get("text")]
         joined = "\n".join(texts).strip()
         if joined:
-            return joined, None
+            return joined, None, 200
 
-    return None, "Gemini API returned an empty response."
+    return None, "Gemini API returned an empty response.", 200
+
+
+def _call_gemini(
+    api_key: str,
+    configured_model: Optional[str],
+    system_prompt: str,
+    user_prompt: str,
+    history: Sequence[Dict[str, str]],
+    temperature: float,
+) -> Tuple[Optional[str], Optional[str]]:
+    models = (
+        [configured_model]
+        if configured_model
+        else list(DEFAULT_GEMINI_MODELS)
+    )
+    last_err: Optional[str] = None
+    for model in models:
+        text, err, status = _call_gemini_single(
+            api_key=api_key,
+            model=model,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            history=history,
+            temperature=temperature,
+        )
+        if text:
+            return text, None
+        last_err = err
+        # Only fall back on 404/400 model-not-found when using default list
+        if status not in {400, 404}:
+            break
+    return None, last_err
 
 
 def _call_openai_compatible(
@@ -118,18 +162,18 @@ def _call_openai_compatible(
 ) -> Tuple[Optional[str], Optional[str]]:
     endpoint = f"{base_url.rstrip('/')}/chat/completions"
     messages: List[Dict[str, str]] = [{"role": "system", "content": system_prompt}]
-    for item in history[-8:]:
+    for item in history[-10:]:
         role = "assistant" if item.get("role") == "assistant" else "user"
         content = str(item.get("content", "")).strip()
         if content:
-            messages.append({"role": role, "content": content[:1200]})
+            messages.append({"role": role, "content": content[:2000]})
     messages.append({"role": "user", "content": user_prompt})
 
     payload = {
         "model": model,
         "messages": messages,
         "temperature": temperature,
-        "max_tokens": 650,
+        "max_tokens": 1500,
     }
 
     req = Request(
@@ -173,9 +217,22 @@ def generate_reply(
     safe_history = list(history or [])
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if gemini_key:
-        model = os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+        configured_model = os.environ.get("GEMINI_MODEL", "").strip() or None
         return _call_gemini(
             api_key=gemini_key,
+            configured_model=configured_model,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            history=safe_history,
+            temperature=temperature,
+        )
+
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if groq_key:
+        model = os.environ.get("GROQ_MODEL", DEFAULT_GROQ_MODEL).strip() or DEFAULT_GROQ_MODEL
+        return _call_openai_compatible(
+            api_key=groq_key,
+            base_url=DEFAULT_GROQ_BASE_URL,
             model=model,
             system_prompt=system_prompt,
             user_prompt=user_prompt,
