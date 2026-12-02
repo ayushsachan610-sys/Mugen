@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mugen — Nightfall Archive Anime Club Chatbot</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Atmospheric backdrop: mist, glowing lanterns, and floating ember sparks -->
+  <div class="backdrop" aria-hidden="true">
+    <div class="mist-layer mist-one"></div>
+    <div class="mist-layer mist-two"></div>
+
+    <div class="embers">
+      <span class="ember"></span>
+      <span class="ember"></span>
+      <span class="ember"></span>
+      <span class="ember"></span>
+      <span class="ember"></span>
+      <span class="ember"></span>
+      <span class="ember"></span>
+      <span class="ember"></span>
+      <span class="ember"></span>
+      <span class="ember"></span>
+      <span class="ember"></span>
+      <span class="ember"></span>
+    </div>
+
+    <svg class="lantern-hang lantern-left" viewBox="0 0 80 150" fill="none">
+      <line x1="40" y1="0" x2="40" y2="26" stroke="#c89a5b" stroke-width="2" />
+      <rect x="28" y="26" width="24" height="8" rx="2" fill="#1b2242" stroke="#f6b85c" stroke-width="1.5" />
+      <ellipse class="lantern-body" cx="40" cy="68" rx="22" ry="34" fill="url(#lanternGlowLeft)" stroke="#f6b85c" stroke-width="1.5" />
+      <path d="M22 52 Q40 58 58 52 M19 68 Q40 74 61 68 M22 84 Q40 90 58 84" stroke="#c92a42" stroke-opacity="0.55" stroke-width="1.2" />
+      <rect x="28" y="102" width="24" height="7" rx="2" fill="#1b2242" stroke="#f6b85c" stroke-width="1.5" />
+      <path d="M40 109 L40 138 M35 109 L33 130 M45 109 L47 130" stroke="#c92a42" stroke-width="1.5" stroke-linecap="round" />
+      <defs>
+        <radialGradient id="lanternGlowLeft" cx="0.5" cy="0.45" r="0.55">
+          <stop offset="0%" stop-color="#ffe5a3" stop-opacity="0.95" />
+          <stop offset="55%" stop-color="#f6b85c" stop-opacity="0.72" />
+          <stop offset="100%" stop-color="#c92a42" stop-opacity="0.35" />
+        </radialGradient>
+      </defs>
+    </svg>
+
+    <svg class="lantern-hang lantern-right" viewBox="0 0 80 150" fill="none">
+      <line x1="40" y1="0" x2="40" y2="26" stroke="#c89a5b" stroke-width="2" />
+      <rect x="28" y="26" width="24" height="8" rx="2" fill="#1b2242" stroke="#f6b85c" stroke-width="1.5" />
+      <ellipse class="lantern-body" cx="40" cy="68" rx="22" ry="34" fill="url(#lanternGlowRight)" stroke="#f6b85c" stroke-width="1.5" />
+      <path d="M22 52 Q40 58 58 52 M19 68 Q40 74 61 68 M22 84 Q40 90 58 84" stroke="#c92a42" stroke-opacity="0.55" stroke-width="1.2" />
+      <rect x="28" y="102" width="24" height="7" rx="2" fill="#1b2242" stroke="#f6b85c" stroke-width="1.5" />
+      <path d="M40 109 L40 138 M35 109 L33 130 M45 109 L47 130" stroke="#c92a42" stroke-width="1.5" stroke-linecap="round" />
+      <defs>
+        <radialGradient id="lanternGlowRight" cx="0.5" cy="0.45" r="0.55">
+          <stop offset="0%" stop-color="#ffe5a3" stop-opacity="0.95" />
+          <stop offset="55%" stop-color="#f6b85c" stop-opacity="0.72" />
+          <stop offset="100%" stop-color="#c92a42" stop-opacity="0.35" />
+        </radialGradient>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="crest-wrap" aria-hidden="true">
+          <svg class="archive-crest" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="29" fill="#0b1024" stroke="#f6b85c" stroke-width="1.8" />
+            <circle class="crest-ring" cx="32" cy="32" r="24" stroke="#c92a42" stroke-opacity="0.72" stroke-width="1.3" stroke-dasharray="4 3" />
+            <path d="M36 14 C25 16 19 25 21 36 C22.5 44 30 50 39 50 C31 48 27 41 27 32 C27 23 31 17 36 14 Z" fill="#f4ebd9" />
+            <path d="M41 21 L47 32 L41 43 L35 32 Z" fill="#c92a42" stroke="#f6b85c" stroke-width="1.3" />
+            <circle class="crest-core" cx="41" cy="32" r="2.6" fill="#ffe49e" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-row">
+            <h1>Mugen</h1>
+            <span class="setting-pill">Nightfall Archive</span>
+          </div>
+          <p class="tagline">Your guide through the Nightfall Archive</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="source-status-pill" id="headerSourceBadge" title="Active CSV knowledge source">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="headerSourceText">Loading archive…</span>
+        </div>
+        <button type="button" class="btn btn-secondary" id="openGuideBtn">
+          CSV Guide
+        </button>
+        <button type="button" class="btn btn-ghost" id="resetChatHeaderBtn" title="Clear chat and return to Mugen's greeting">
+          Clear Chat
+        </button>
+      </div>
+    </header>
+
+    <!-- Placeholder Reminder Banner -->
+    <div class="notice-banner" role="note">
+      <span class="notice-badge">Group Setup Notice</span>
+      <p>
+        Starter rows in <code>data/anime_club_faq.csv</code> use <code>[REPLACE WITH VERIFIED ...]</code> placeholders.
+        Replace every placeholder with verified anime club details before presenting or publishing.
+      </p>
+    </div>
+
+    <!-- Focused Single-Column Chat Stage -->
+    <main class="chat-panel" aria-label="Chat with Mugen">
+      <!-- Mugen Guide Banner -->
+      <div class="guide-banner">
+        <div class="guide-identity">
+          <div class="mugen-avatar-badge" id="guideMoodBadge" data-mood="welcoming" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" class="mugen-svg">
+              <circle class="aura-ring" cx="32" cy="32" r="30" fill="#111834" stroke="#f6b85c" stroke-width="2" />
+              <path d="M16 48 C18 37 25 33 32 33 C39 33 46 37 48 48" fill="#1f2a52" stroke="#c92a42" stroke-width="1.6" />
+              <circle cx="32" cy="24" r="10.5" fill="#f4ebd9" />
+              <path d="M20 26 C20 14 27 10 32 10 C38 10 44 14 44 26 C42 20 38 17 32 17 C26 17 22 20 20 26 Z" fill="#181f3d" />
+              <path d="M28 11 L32 6 L36 11" stroke="#f6b85c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <ellipse class="eye eye-left" cx="28" cy="24.5" rx="1.7" ry="1.7" fill="#14192e" />
+              <ellipse class="eye eye-right" cx="36" cy="24.5" rx="1.7" ry="1.7" fill="#14192e" />
+              <path class="mouth-arc" d="M29 29 Q32 31.5 35 29" stroke="#c92a42" stroke-width="1.6" stroke-linecap="round" />
+              <circle class="lantern-charm-glow" cx="48" cy="42" r="6" fill="#f6b85c" fill-opacity="0.28" />
+              <rect x="46" y="39" width="4" height="6" rx="1.5" fill="#ffd686" stroke="#c92a42" stroke-width="1" />
+            </svg>
+          </div>
+          <div>
+            <div class="guide-name-row">
+              <h2 class="guide-name">Mugen</h2>
+              <span class="guide-role">Nightfall Archive Guide</span>
+            </div>
+            <p class="guide-status" id="guideStatusText">Lantern lit · Ready to help with club info, anime chat, &amp; live search</p>
+          </div>
+        </div>
+        <div class="capability-pills" aria-label="Active backend capabilities">
+          <span class="cap-pill is-ready" title="Club CSV guide search is active without any API keys">CSV Guide</span>
+          <span class="cap-pill" id="llmCapPill" title="Server-side LLM conversational mode status">LLM: Checking…</span>
+          <span class="cap-pill" id="searchCapPill" title="Server-side live web search status">Search: Checking…</span>
+        </div>
+      </div>
+
+      <div class="brush-divider" aria-hidden="true">
+        <svg viewBox="0 0 800 12" preserveAspectRatio="none">
+          <path class="brush-line" d="M0 6 Q120 2 240 6 T480 6 T720 5 L800 7" stroke="#c92a42" stroke-opacity="0.6" stroke-width="2" fill="none" />
+          <path d="M40 8 Q220 11 400 7 T760 8" stroke="#f6b85c" stroke-opacity="0.35" stroke-width="1.2" fill="none" />
+        </svg>
+      </div>
+
+      <!-- Setup Notice (shown if LLM or Web Search keys are not configured on the server) -->
+      <div class="setup-hint-banner hidden" id="setupHintBanner">
+        <span id="setupHintText"></span>
+      </div>
+
+      <!-- Error Banner -->
+      <div class="chat-error-banner hidden" id="chatErrorBanner" role="alert">
+        <span id="chatErrorText">Something went wrong.</span>
+        <button type="button" class="btn-inline" id="dismissErrorBtn">Dismiss</button>
+      </div>
+
+      <!-- Chat Log -->
+      <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-label="Conversation messages"></div>
+
+      <!-- Loading Indicator -->
+      <div class="typing-indicator hidden" id="typingIndicator" aria-live="polite">
+        <span class="lantern-pulse" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span>Mugen is consulting the Nightfall Archive…</span>
+      </div>
+
+      <!-- Suggested Questions (Mission Board) -->
+      <div class="mission-strip" aria-label="Suggested questions">
+        <span class="mission-strip-label">Suggested:</span>
+        <div class="mission-chips" id="missionBoard"></div>
+      </div>
+
+      <!-- Message Composer -->
+      <form class="composer" id="chatForm" novalidate>
+        <label for="questionInput" class="sr-only">Ask Mugen a question</label>
+        <div class="composer-box">
+          <textarea
+            id="questionInput"
+            rows="1"
+            maxlength="500"
+            placeholder="Say hello, ask Mugen about club meetings or rules, or ask a general/current anime question…"
+            autocomplete="off"
+          ></textarea>
+          <div class="composer-controls">
+            <button type="button" class="btn btn-ghost btn-sm" id="clearChatBtn" title="Clear conversation">
+              Clear
+            </button>
+            <button type="submit" class="btn btn-primary" id="sendBtn" disabled>
+              Send
+            </button>
+          </div>
+        </div>
+        <div class="composer-meta">
+          <span>Press <kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for new line</span>
+          <span class="input-validation hidden" id="inputValidation" role="alert"></span>
+        </div>
+      </form>
+    </main>
+
+    <!-- Bottom Project Info & CSV Controls -->
+    <section class="info-strip" aria-label="Project information and spreadsheet source">
+      <div class="strip-card">
+        <div class="strip-head">
+          <h2>How Mugen Works</h2>
+          <span class="panel-tag">3 Answer Modes</span>
+        </div>
+        <p class="strip-text">
+          <strong>1. Club Guide:</strong> Searches <code>data/anime_club_faq.csv</code> with TF-IDF &amp; keyword matching as the strict source of truth.
+          <strong>2. Live Web Search:</strong> Uses a server-side search API for current public info with clickable source links.
+          <strong>3. General Chat:</strong> Uses a server-side LLM for conversation &amp; general anime questions (clearly labeled as unverified).
+        </p>
+      </div>
+
+      <div class="strip-card">
+        <div class="strip-head">
+          <h2>Knowledge Spreadsheet</h2>
+          <span class="panel-tag" id="csvModeTag">Starter CSV</span>
+        </div>
+        <p class="strip-meta-line">
+          Active: <strong id="activeFilename">anime_club_faq.csv</strong> (<span id="activeRowCount">–</span> rows)
+        </p>
+        <div class="csv-actions">
+          <label class="btn btn-secondary btn-sm file-upload-btn" for="csvUploadInput">
+            Upload CSV
+          </label>
+          <input
+            type="file"
+            id="csvUploadInput"
+            accept=".csv,text/csv"
+            class="sr-only"
+          />
+          <a href="/data/anime_club_faq.csv" download="anime_club_faq.csv" class="btn btn-ghost btn-sm">
+            Download CSV
+          </a>
+          <button type="button" class="btn btn-ghost btn-sm hidden" id="restoreDefaultCsvBtn">
+            Restore Default
+          </button>
+        </div>
+        <div class="upload-feedback hidden" id="uploadFeedback" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Browse CSV Guide Modal -->
+  <div class="modal-backdrop hidden" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="guideModalTitle">Nightfall Archive CSV Contents</h2>
+          <p class="modal-sub" id="guideModalSubtitle">Click any question to ask Mugen directly.</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="closeGuideBtn" aria-label="Close guide dialog">
+          Close
+        </button>
+      </div>
+      <div class="modal-filter-row" id="modalFilterRow"></div>
+      <div class="modal-body" id="guideModalBody"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
